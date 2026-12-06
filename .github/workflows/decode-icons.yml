@@ -1,0 +1,41 @@
+name: Decode icon PNGs
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  decode:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Decode base64 icons to binary PNGs
+        run: |
+          python3 - << 'PY'
+          import base64
+          from pathlib import Path
+          changed = False
+          for path in sorted(Path('icons').glob('*.png')):
+              data = path.read_bytes()
+              if data.startswith(b'\x89PNG'):
+                  print(path, 'already a PNG')
+                  continue
+              decoded = base64.b64decode(data)
+              if not decoded.startswith(b'\x89PNG'):
+                  raise SystemExit(f'{path} did not decode to a PNG')
+              path.write_bytes(decoded)
+              print('decoded', path, 'bytes', len(decoded))
+              changed = True
+          Path('/tmp/icons-changed').write_text('yes' if changed else 'no')
+          PY
+      - name: Commit decoded PNGs
+        run: |
+          if [ "$(cat /tmp/icons-changed)" != "yes" ]; then
+            echo 'Nothing to commit'
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add icons
+          git commit -m 'Decode signature icons to binary PNGs'
+          git push

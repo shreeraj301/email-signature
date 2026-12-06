@@ -1,2 +1,1 @@
-# email-signature
-Icons for my email signature
+Icons used in my email signature.
